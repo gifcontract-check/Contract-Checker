@@ -93,7 +93,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const forceRefresh = useCallback(() => {
     setLoading(true);
-    updateUserData(auth.currentUser);
+    if(auth.currentUser){
+      updateUserData(auth.currentUser);
+    } else {
+      setLoading(false);
+    }
   }, [updateUserData]);
 
   if (loading) {
