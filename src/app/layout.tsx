@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import Script from 'next/script';
+import { SubscriptionProvider } from '@/context/subscription-context';
 
 export const metadata: Metadata = {
   title: 'Firebase Studio App',
@@ -31,7 +32,9 @@ export default function RootLayout({
             gtag('config', 'G-JBYGCPWESW');
           `}
         </Script>
-        {children}
+        <SubscriptionProvider>
+          {children}
+        </SubscriptionProvider>
         <Toaster />
       </body>
     </html>

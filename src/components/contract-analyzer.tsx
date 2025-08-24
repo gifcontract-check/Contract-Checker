@@ -10,6 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useSubscription } from '@/context/subscription-context';
+import SubscriptionModal from '@/components/subscription-modal';
+
+const FREE_ANALYSIS_LIMIT = 5;
 
 export default function ContractAnalyzer() {
     const [analysis, setAnalysis] = useState<AnalysisRecord | null>(null);
@@ -17,6 +21,8 @@ export default function ContractAnalyzer() {
     const [history, setHistory] = useState<AnalysisRecord[]>([]);
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const { toast } = useToast();
+    const { isPro, analysisCount, incrementAnalysisCount } = useSubscription();
+    const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
     useEffect(() => {
         try {
@@ -49,6 +55,11 @@ export default function ContractAnalyzer() {
     }
 
     const handleAnalyze = async (text: string) => {
+        if (!isPro && analysisCount >= FREE_ANALYSIS_LIMIT) {
+            setShowUpgradeModal(true);
+            return;
+        }
+
         if (!text.trim()) {
             toast({
                 title: "Erreur",
@@ -69,6 +80,9 @@ export default function ContractAnalyzer() {
                 variant: "destructive",
             });
         } else if (result.data) {
+            if (!isPro) {
+                incrementAnalysisCount();
+            }
             const newAnalysis: AnalysisRecord = {
                 id: new Date().toISOString(),
                 date: new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
@@ -150,6 +164,15 @@ export default function ContractAnalyzer() {
                 </Sheet>
             </div>
             
+            {!isPro && (
+                 <div className="mb-6 p-4 bg-muted/80 border border-dashed rounded-lg text-center">
+                    <p className="text-sm text-muted-foreground">
+                        Analyses gratuites restantes : <span className="font-bold text-primary">{FREE_ANALYSIS_LIMIT - analysisCount}</span>. 
+                        Passez à la version Pro pour des analyses illimitées.
+                    </p>
+                 </div>
+            )}
+            
             <div className="relative">
                 <ContractForm onAnalyze={handleAnalyze} isLoading={isLoading} />
             </div>
@@ -159,6 +182,8 @@ export default function ContractAnalyzer() {
                     <AnalysisResults analysis={analysis} />
                 </div>
             )}
+            
+            {showUpgradeModal && <SubscriptionModal open={showUpgradeModal} onOpenChange={setShowUpgradeModal} />}
         </div>
     );
 }

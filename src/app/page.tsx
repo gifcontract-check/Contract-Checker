@@ -2,10 +2,12 @@
 'use client';
 
 import ContractAnalyzer from '@/components/contract-analyzer';
-import { FileText, Shield } from 'lucide-react';
-
+import { FileText, Shield, Crown } from 'lucide-react';
+import { useSubscription } from '@/context/subscription-context';
+import SubscriptionModal from '@/components/subscription-modal';
 
 export default function Home() {
+  const { isPro } = useSubscription();
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -24,6 +26,14 @@ export default function Home() {
                 <FileText className="h-4 w-4" />
                 <span>Analyse de contrats par IA</span>
               </div>
+              {isPro ? (
+                  <div className="flex items-center gap-2 text-sm font-semibold text-yellow-500 bg-yellow-500/10 px-3 py-1.5 rounded-full">
+                    <Crown className="h-4 w-4" />
+                    <span>Pro</span>
+                  </div>
+              ) : (
+                  <SubscriptionModal />
+              )}
             </div>
         </div>
       </header>
