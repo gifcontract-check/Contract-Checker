@@ -6,8 +6,9 @@ import { getContractRiskScore } from '@/ai/flows/risk-scoring';
 import { practicalTips } from '@/ai/flows/practical-tips';
 import type { AnalysisData } from '@/types';
 import { getAuth } from '@/lib/firebase-admin';
-import { getAnalysisCount, incrementAnalysisCount, isProUser, UserNotFoundError } from '@/services/user-service';
+import { getAnalysisCount, incrementAnalysisCount, isProUser } from '@/services/user-service';
 import { headers } from 'next/headers';
+import { UserNotFoundError } from '@/types';
 
 type ActionResponse = {
   data?: AnalysisData;

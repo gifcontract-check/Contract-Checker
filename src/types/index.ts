@@ -21,3 +21,10 @@ export type AnalysisRecord = AnalysisData & {
   id: string;
   date: string;
 };
+
+export class UserNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UserNotFoundError';
+  }
+}

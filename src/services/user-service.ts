@@ -2,13 +2,7 @@
 
 import { getDb } from "@/lib/firebase-admin";
 import { FieldValue } from 'firebase-admin/firestore';
-
-export class UserNotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'UserNotFoundError';
-  }
-}
+import { UserNotFoundError } from "@/types";
 
 const usersCollection = getDb().collection('users');
 
@@ -93,6 +87,7 @@ export async function getUserData(uid: string): Promise<{ isPro: boolean, analys
     const doc = await userRef.get();
     if (!doc.exists) {
         // If the user logs in for the first time via a social provider, they might not have a doc yet.
+        await createUser(uid, null);
         return { isPro: false, analysisCount: 0 };
     }
     const data = doc.data();
