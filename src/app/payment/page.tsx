@@ -31,18 +31,22 @@ export default function PaymentPage() {
             setIsLoading(false);
             return;
         }
-
+        
+        // The server action will either redirect or return an error.
         const result = await createCheckoutSession(email);
 
-        if (result.error) {
+        // If there's an error, it will be in the result object.
+        if (result?.error) {
             toast({
                 title: "Erreur de paiement",
                 description: result.error,
                 variant: "destructive",
             });
-            setIsLoading(false);
         }
-        // If successful, the user is redirected to Stripe by the server action, so no need to handle success here.
+        
+        // If successful, the user is redirected to Stripe by the server action.
+        // We only reach here if there was an error.
+        setIsLoading(false);
     };
 
     return (

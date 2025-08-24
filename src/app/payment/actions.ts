@@ -13,8 +13,9 @@ export async function createCheckoutSession(email: string): Promise<{ error?: st
     const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https';
     const origin = `${protocol}://${host}`;
 
+    let session;
     try {
-        const session = await stripe.checkout.sessions.create({
+        session = await stripe.checkout.sessions.create({
             payment_method_types: ['card'],
             mode: 'subscription',
             customer_email: email,
@@ -35,18 +36,18 @@ export async function createCheckoutSession(email: string): Promise<{ error?: st
                 },
             ],
             success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/payment`,
+            cancel_url: `${origin}/`,
         });
-
-        if (session.url) {
-            redirect(session.url);
-        } else {
-             return { error: "Impossible de créer la session de paiement." };
-        }
 
     } catch (e) {
         console.error(e);
         const errorMessage = e instanceof Error ? e.message : 'Une erreur inconnue est survenue.';
         return { error: `Erreur Stripe : ${errorMessage}` };
+    }
+
+    if (session?.url) {
+        redirect(session.url);
+    } else {
+         return { error: "Impossible de créer la session de paiement." };
     }
 }
