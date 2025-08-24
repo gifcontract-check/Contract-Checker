@@ -12,7 +12,8 @@ function initializeFirebaseAdmin() {
         const serviceAccountString = process.env.FIREBASE_ADMIN_SDK_CONFIG;
 
         if (!serviceAccountString) {
-            throw new Error('FIREBASE_ADMIN_SDK_CONFIG environment variable is not set.');
+            console.error('FIREBASE_ADMIN_SDK_CONFIG environment variable is not set.');
+            throw new Error('Firebase Admin SDK configuration is missing. The app cannot start.');
         }
 
         try {
@@ -21,7 +22,7 @@ function initializeFirebaseAdmin() {
                 credential: admin.credential.cert(serviceAccount),
             });
         } catch (e) {
-            console.error("Failed to parse FIREBASE_ADMIN_SDK_CONFIG:", e);
+            console.error("Failed to parse FIREBASE_ADMIN_SDK_CONFIG. Make sure it's a valid JSON string.", e);
             throw new Error("Could not initialize Firebase Admin SDK. Check your environment variables.");
         }
     }
@@ -31,7 +32,7 @@ function initializeFirebaseAdmin() {
 }
 
 // Initialize on first import
-if (process.env.NODE_ENV !== 'development' || !admin.apps.length) {
+if (!admin.apps.length) {
     initializeFirebaseAdmin();
 }
 
