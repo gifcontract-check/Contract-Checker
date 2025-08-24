@@ -5,18 +5,12 @@ import { identifyRiskClauses, type IdentifyRiskClausesOutput } from '@/ai/flows/
 import { getContractRiskScore } from '@/ai/flows/risk-scoring';
 import { practicalTips } from '@/ai/flows/practical-tips';
 import type { AnalysisData } from '@/types';
-import { adminAuth } from '@/lib/firebase-admin';
-import { getAnalysisCount, incrementAnalysisCount, isProUser } from '@/services/user-service';
-import { headers } from 'next/headers';
-import { UserNotFoundError } from '@/types';
 
 type ActionResponse = {
   data?: AnalysisData;
   error?: string;
-  authError?: boolean;
 };
 
-const FREE_ANALYSIS_LIMIT = 2;
 
 function formatRiskyClausesForPrompt(clauses: IdentifyRiskClausesOutput): string {
     if (!clauses || clauses.length === 0) {
@@ -25,50 +19,9 @@ function formatRiskyClausesForPrompt(clauses: IdentifyRiskClausesOutput): string
     return clauses.map(c => `Clause: ${c.clause}\nExplanation: ${c.explanation}`).join('\n\n');
 }
 
-async function checkAnalysisLimit(idToken: string | null): Promise<{ allowed: boolean; isPro: boolean, error?: string, authError?: boolean }> {
-    if (!idToken) {
-        // For anonymous users, we can't track them reliably without more complex IP-based solutions.
-        // For now, we will prevent analysis for non-logged-in users.
-        return { allowed: false, isPro: false, error: 'Veuillez vous connecter pour analyser un contrat.', authError: true };
-    }
-
-    try {
-        const decodedToken = await adminAuth.verifyIdToken(idToken);
-        const userId = decodedToken.uid;
-        
-        const isPro = await isProUser(userId);
-        if (isPro) {
-            return { allowed: true, isPro: true };
-        }
-
-        const count = await getAnalysisCount(userId);
-        if (count >= FREE_ANALYSIS_LIMIT) {
-            return { allowed: false, isPro: false, error: `Limite de ${FREE_ANALYSIS_LIMIT} analyses gratuites atteinte. Passez à la version Pro pour continuer.` };
-        }
-        return { allowed: true, isPro: false };
-
-    } catch (error) {
-         if (error instanceof UserNotFoundError) {
-            // This might happen if the user document hasn't been created yet.
-            // We can allow the first analysis and the user document will be created.
-            return { allowed: true, isPro: false };
-        }
-        console.error("Auth or DB error:", error);
-        return { allowed: false, isPro: false, error: "Impossible de vérifier votre statut d'utilisateur.", authError: true };
-    }
-}
-
-
 export async function analyzeContract(contractText: string): Promise<ActionResponse> {
     if (!contractText || !contractText.trim()) {
         return { error: 'Le texte du contrat ne peut pas être vide.' };
-    }
-    
-    const idToken = headers().get('Authorization')?.split('Bearer ')[1] || null;
-
-    const limitCheck = await checkAnalysisLimit(idToken);
-    if (!limitCheck.allowed) {
-        return { error: limitCheck.error, authError: limitCheck.authError };
     }
 
     try {
@@ -92,12 +45,6 @@ export async function analyzeContract(contractText: string): Promise<ActionRespo
             riskScore: riskScore,
         });
         const tips = practicalTipsResult.practicalTips;
-        
-        // Increment count only after successful analysis
-        if (idToken && !limitCheck.isPro) {
-             const decodedToken = await adminAuth.verifyIdToken(idToken);
-             await incrementAnalysisCount(decodedToken.uid);
-        }
 
         return {
             data: {

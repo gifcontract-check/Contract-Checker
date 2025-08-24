@@ -2,7 +2,6 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import Script from 'next/script';
-import { AuthProvider } from '@/context/auth-context';
 
 export const metadata: Metadata = {
   title: 'Firebase Studio App',
@@ -33,9 +32,7 @@ export default function RootLayout({
         </Script>
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>
-            {children}
-        </AuthProvider>
+        {children}
         <Toaster />
       </body>
     </html>
