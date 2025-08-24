@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { getAuth, onIdTokenChanged, User, signOut as firebaseSignOut, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { User, signOut as firebaseSignOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 import { createUser } from '@/services/user-service';
@@ -25,6 +25,10 @@ async function fetchUserData(token: string) {
         headers: { Authorization: `Bearer ${token}` }
     });
     if (!res.ok) {
+        if (res.status === 401) {
+            // This case can happen if the token is expired or invalid
+            throw new Error("Authentication error. Please log in again.");
+        }
         throw new Error("Failed to fetch user data");
     }
     return res.json();
@@ -37,41 +41,37 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [analysisCount, setAnalysisCount] = useState(0);
   const router = useRouter();
 
-  const handleUser = useCallback(async (user: User | null) => {
-    setLoading(true);
+  const updateUserData = useCallback(async (user: User | null) => {
     if (user) {
         setUser(user);
         const token = await user.getIdToken();
-        
         try {
             const data = await fetchUserData(token);
             setIsPro(data.isPro);
             setAnalysisCount(data.analysisCount);
         } catch (error) {
-            console.error(error);
-            // Keep local state but flag an error?
+            console.error("Could not fetch user data:", error);
+            // In case of error, sign out the user to force a clean login
+            await firebaseSignOut(auth);
+            setUser(null);
             setIsPro(false);
             setAnalysisCount(0);
         }
-
     } else {
         setUser(null);
         setIsPro(false);
         setAnalysisCount(0);
     }
-    setLoading(false);
+     setLoading(false);
   }, []);
 
-  const forceRefresh = useCallback(() => {
-    if(auth.currentUser){
-        handleUser(auth.currentUser)
-    }
-  }, [handleUser]);
-
   useEffect(() => {
-    const unsubscribe = onIdTokenChanged(auth, handleUser);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setLoading(true);
+      updateUserData(user);
+    });
     return () => unsubscribe();
-  }, [handleUser]);
+  }, [updateUserData]);
 
 
   const login = async (email: string, password: string):Promise<any> => {
@@ -80,8 +80,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signup = async (email: string, password: string):Promise<any> => {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    // Create user document in Firestore
+    // Create user document in Firestore. This user is now signed in.
     await createUser(userCredential.user.uid, userCredential.user.email);
+    // We don't need to call updateUserData here because the onAuthStateChanged listener will fire
     return userCredential;
   }
 
@@ -89,6 +90,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await firebaseSignOut(auth);
     router.push('/');
   };
+
+  const forceRefresh = useCallback(() => {
+    setLoading(true);
+    updateUserData(auth.currentUser);
+  }, [updateUserData]);
 
   if (loading) {
       return (

@@ -1,42 +1,28 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 
+// Configuration Firebase pour le côté client.
+// Ces clés sont publiques et peuvent être exposées dans le navigateur.
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+  apiKey: "AIzaSyCzzC6aCfUFDFZx3Ixss3R8NzTf2UXUi3k",
+  authDomain: "contractcheck-ue70m.firebaseapp.com",
+  projectId: "contractcheck-ue70m",
+  storageBucket: "contractcheck-ue70m.firebasestorage.app",
+  messagingSenderId: "844121431639",
+  appId: "1:844121431639:web:30f83390bd0b6e53838d12",
+  measurementId: "G-FRKJCWKHVK",
 };
 
 let app: FirebaseApp;
 let auth: Auth;
 
-// This function ensures that we initialize the app only once
-// and that it's available for use across the client-side of the application.
-// This is a "lazy" initialization, which is a robust pattern in Next.js.
-function getFirebaseApp() {
-    if (!getApps().length) {
-        // Ensure all required config values are present
-        if (
-            !firebaseConfig.apiKey ||
-            !firebaseConfig.authDomain ||
-            !firebaseConfig.projectId
-        ) {
-            throw new Error("Firebase configuration is missing or incomplete in environment variables.");
-        }
-        app = initializeApp(firebaseConfig);
-    } else {
-        app = getApp();
-    }
-    return app;
+// Cette fonction garantit que l'application Firebase n'est initialisée qu'une seule fois.
+if (getApps().length) {
+  app = getApp();
+} else {
+  app = initializeApp(firebaseConfig);
 }
 
-// Get the initialized app
-const initializedApp = getFirebaseApp();
-// Get the auth instance
-auth = getAuth(initializedApp);
+auth = getAuth(app);
 
-export { initializedApp as app, auth };
+export { app, auth };
