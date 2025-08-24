@@ -1,12 +1,14 @@
 import Stripe from 'stripe';
 
 const secretKey = process.env.STRIPE_SECRET_KEY;
+export const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-if (!secretKey) {
+
+if (!secretKey || !webhookSecret) {
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('STRIPE_SECRET_KEY is not set in production environment.');
+    throw new Error('Stripe keys are not set in production environment.');
   } else {
-    console.warn('STRIPE_SECRET_KEY is not set. Stripe functionality will be disabled.');
+    console.warn('Stripe keys are not set. Stripe functionality will be disabled.');
   }
 }
 

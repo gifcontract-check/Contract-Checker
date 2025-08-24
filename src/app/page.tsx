@@ -2,12 +2,30 @@
 'use client';
 
 import ContractAnalyzer from '@/components/contract-analyzer';
-import { FileText, Shield, Crown } from 'lucide-react';
-import { useSubscription } from '@/context/subscription-context';
+import { FileText, Shield, Crown, User, LogOut } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 import SubscriptionModal from '@/components/subscription-modal';
+import LoginModal from '@/components/login-modal';
+import SignupModal from '@/components/signup-modal';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 
 export default function Home() {
-  const { isPro } = useSubscription();
+  const { user, isPro, loading, logout } = useAuth();
+
+  const getInitials = (email?: string) => {
+    if (!email) return 'U';
+    return email.substring(0, 2).toUpperCase();
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -26,13 +44,51 @@ export default function Home() {
                 <FileText className="h-4 w-4" />
                 <span>Analyse de contrats par IA</span>
               </div>
-              {isPro ? (
-                  <div className="flex items-center gap-2 text-sm font-semibold text-yellow-500 bg-yellow-500/10 px-3 py-1.5 rounded-full">
-                    <Crown className="h-4 w-4" />
-                    <span>Pro</span>
-                  </div>
-              ) : (
-                  <SubscriptionModal />
+              
+              {!loading && (
+                <>
+                  {user ? (
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                           <Avatar>
+                              <AvatarImage src={user.photoURL || undefined} alt="User avatar" />
+                              <AvatarFallback>{getInitials(user.email)}</AvatarFallback>
+                            </Avatar>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-56" align="end" forceMount>
+                        <DropdownMenuLabel className="font-normal">
+                          <div className="flex flex-col space-y-1">
+                            <p className="text-sm font-medium leading-none">Mon compte</p>
+                            <p className="text-xs leading-none text-muted-foreground">
+                              {user.email}
+                            </p>
+                          </div>
+                        </DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={logout}>
+                          <LogOut className="mr-2 h-4 w-4" />
+                          <span>Se déconnecter</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                        <LoginModal />
+                        <SignupModal />
+                    </div>
+                  )}
+
+                  {isPro ? (
+                      <div className="flex items-center gap-2 text-sm font-semibold text-yellow-500 bg-yellow-500/10 px-3 py-1.5 rounded-full">
+                        <Crown className="h-4 w-4" />
+                        <span>Pro</span>
+                      </div>
+                  ) : (
+                     user && <SubscriptionModal />
+                  )}
+                </>
               )}
             </div>
         </div>

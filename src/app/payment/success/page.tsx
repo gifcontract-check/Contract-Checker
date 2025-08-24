@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useSubscription } from "@/context/subscription-context";
+import { useAuth } from "@/context/auth-context";
 import { CheckCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -10,18 +10,17 @@ import { useEffect } from "react";
 export default function SuccessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { setIsPro } = useSubscription();
+  const { forceRefresh } = useAuth();
 
   useEffect(() => {
-    // In a real app, you would verify the session_id with your backend
-    // to confirm the payment was successful before setting the Pro status.
+    // We don't need to verify the session_id here on the client.
+    // That's handled by the Stripe webhook which is more secure.
+    // We just need to let our app know that the user's status might have changed.
     const sessionId = searchParams.get('session_id');
     if (sessionId) {
-      console.log("Payment successful with session ID:", sessionId);
-      setIsPro(true);
-    } else {
-      // If there's no session ID, maybe redirect or show an error
-      console.warn("No session ID found in success URL.");
+      // Forcing a refresh of the user data from the server
+      // to get the new 'pro' status.
+      forceRefresh();
     }
      // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);

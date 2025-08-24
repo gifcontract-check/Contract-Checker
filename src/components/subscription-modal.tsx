@@ -13,6 +13,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Check, Crown } from "lucide-react"
 import { useRouter } from 'next/navigation';
 import { useState } from "react";
+import { useAuth } from "@/context/auth-context";
 
 interface SubscriptionModalProps {
     open?: boolean;
@@ -22,6 +23,7 @@ interface SubscriptionModalProps {
 export default function SubscriptionModal({ open, onOpenChange }: SubscriptionModalProps) {
   const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(open ?? false);
+  const { user } = useAuth();
 
   const handleOpenChange = (newOpenState: boolean) => {
       setIsDialogOpen(newOpenState);
@@ -29,6 +31,11 @@ export default function SubscriptionModal({ open, onOpenChange }: SubscriptionMo
   }
 
   const handleChoosePro = () => {
+    if (!user) {
+        // You might want to trigger a login modal here instead
+        alert("Veuillez vous connecter pour vous abonner.");
+        return;
+    }
     router.push('/payment');
   }
 
@@ -55,7 +62,7 @@ export default function SubscriptionModal({ open, onOpenChange }: SubscriptionMo
                     <ul className="space-y-2">
                         <li className="flex items-center gap-2">
                             <Check className="h-5 w-5 text-green-500" />
-                            <span>5 analyses par mois</span>
+                            <span>2 analyses par mois</span>
                         </li>
                         <li className="flex items-center gap-2">
                             <Check className="h-5 w-5 text-green-500" />

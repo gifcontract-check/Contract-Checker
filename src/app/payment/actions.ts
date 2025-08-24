@@ -3,11 +3,27 @@
 import { stripe } from "@/lib/stripe/server";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
+import { getAuth } from "@/lib/firebase-admin";
 
-export async function createCheckoutSession(email: string): Promise<{ error?: string }> {
+export async function createCheckoutSession(): Promise<{ error?: string }> {
+    const idToken = headers().get('Authorization')?.split('Bearer ')[1];
+
+    if (!idToken) {
+        return { error: "Utilisateur non authentifié." };
+    }
+
     if (!stripe) {
         return { error: "La configuration de Stripe est incomplète." };
     }
+    
+    let decodedToken;
+    try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+    } catch (error) {
+        return { error: "Session invalide. Veuillez vous reconnecter." };
+    }
+    
+    const { uid, email } = decodedToken;
 
     const host = headers().get('host');
     const protocol = process.env.NODE_ENV === 'development' ? 'http' : 'https';
@@ -19,6 +35,7 @@ export async function createCheckoutSession(email: string): Promise<{ error?: st
             payment_method_types: ['card'],
             mode: 'subscription',
             customer_email: email,
+            client_reference_id: uid,
             line_items: [
                 {
                     price_data: {
@@ -37,6 +54,12 @@ export async function createCheckoutSession(email: string): Promise<{ error?: st
             ],
             success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${origin}/`,
+            // Pass user ID to webhook
+            subscription_data: {
+                metadata: {
+                    userId: uid
+                }
+            }
         });
 
     } catch (e) {
