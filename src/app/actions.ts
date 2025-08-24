@@ -5,7 +5,7 @@ import { identifyRiskClauses, type IdentifyRiskClausesOutput } from '@/ai/flows/
 import { getContractRiskScore } from '@/ai/flows/risk-scoring';
 import { practicalTips } from '@/ai/flows/practical-tips';
 import type { AnalysisData } from '@/types';
-import { getAuth } from '@/lib/firebase-admin';
+import { adminAuth } from '@/lib/firebase-admin';
 import { getAnalysisCount, incrementAnalysisCount, isProUser } from '@/services/user-service';
 import { headers } from 'next/headers';
 import { UserNotFoundError } from '@/types';
@@ -27,15 +27,13 @@ function formatRiskyClausesForPrompt(clauses: IdentifyRiskClausesOutput): string
 
 async function checkAnalysisLimit(idToken: string | null): Promise<{ allowed: boolean; isPro: boolean, error?: string, authError?: boolean }> {
     if (!idToken) {
-        // Fallback for anonymous users: IP-based limit (simplified)
-        // In a real-world scenario, you'd want a more robust solution like a rate limiter with a database (Redis, etc.).
-        // This is a placeholder to demonstrate the concept.
-        console.warn("No user token. IP-based limiting is not fully implemented in this example.");
-        return { allowed: true, isPro: false }; // For now, allow anonymous users
+        // For anonymous users, we can't track them reliably without more complex IP-based solutions.
+        // For now, we will prevent analysis for non-logged-in users.
+        return { allowed: false, isPro: false, error: 'Veuillez vous connecter pour analyser un contrat.', authError: true };
     }
 
     try {
-        const decodedToken = await getAuth().verifyIdToken(idToken);
+        const decodedToken = await adminAuth.verifyIdToken(idToken);
         const userId = decodedToken.uid;
         
         const isPro = await isProUser(userId);
@@ -45,7 +43,7 @@ async function checkAnalysisLimit(idToken: string | null): Promise<{ allowed: bo
 
         const count = await getAnalysisCount(userId);
         if (count >= FREE_ANALYSIS_LIMIT) {
-            return { allowed: false, isPro: false, error: 'Limite d\'analyse gratuite atteinte. Passez à la version Pro pour continuer.' };
+            return { allowed: false, isPro: false, error: `Limite de ${FREE_ANALYSIS_LIMIT} analyses gratuites atteinte. Passez à la version Pro pour continuer.` };
         }
         return { allowed: true, isPro: false };
 
@@ -97,7 +95,7 @@ export async function analyzeContract(contractText: string): Promise<ActionRespo
         
         // Increment count only after successful analysis
         if (idToken && !limitCheck.isPro) {
-             const decodedToken = await getAuth().verifyIdToken(idToken);
+             const decodedToken = await adminAuth.verifyIdToken(idToken);
              await incrementAnalysisCount(decodedToken.uid);
         }
 

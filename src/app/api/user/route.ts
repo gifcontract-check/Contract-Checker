@@ -1,4 +1,4 @@
-import { getAuth } from '@/lib/firebase-admin';
+import { adminAuth } from '@/lib/firebase-admin';
 import { getUserData } from '@/services/user-service';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -11,7 +11,7 @@ export async function GET() {
             return new Response('No token provided', { status: 401 });
         }
 
-        const decodedToken = await getAuth().verifyIdToken(idToken);
+        const decodedToken = await adminAuth.verifyIdToken(idToken);
         const { uid } = decodedToken;
 
         const userData = await getUserData(uid);

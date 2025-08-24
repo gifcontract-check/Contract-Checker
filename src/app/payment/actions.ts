@@ -3,7 +3,7 @@
 import { stripe } from "@/lib/stripe/server";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
-import { getAuth } from "@/lib/firebase-admin";
+import { adminAuth } from "@/lib/firebase-admin";
 
 export async function createCheckoutSession(): Promise<{ error?: string }> {
     const idToken = headers().get('Authorization')?.split('Bearer ')[1];
@@ -18,7 +18,7 @@ export async function createCheckoutSession(): Promise<{ error?: string }> {
     
     let decodedToken;
     try {
-        decodedToken = await getAuth().verifyIdToken(idToken);
+        decodedToken = await adminAuth.verifyIdToken(idToken);
     } catch (error) {
         return { error: "Session invalide. Veuillez vous reconnecter." };
     }

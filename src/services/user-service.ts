@@ -1,10 +1,10 @@
 'use server'
 
-import { getDb } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
 import { FieldValue } from 'firebase-admin/firestore';
 import { UserNotFoundError } from "@/types";
 
-const usersCollection = getDb().collection('users');
+const usersCollection = adminDb.collection('users');
 
 /**
  * Creates a new user document in Firestore.
