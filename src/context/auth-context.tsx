@@ -43,11 +43,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(user);
         const token = await user.getIdToken();
         
-        // Set token for server actions
-        if (typeof window !== 'undefined') {
-            document.cookie = `idToken=${token};path=/;max-age=3600`;
-        }
-
         try {
             const data = await fetchUserData(token);
             setIsPro(data.isPro);
@@ -63,9 +58,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(null);
         setIsPro(false);
         setAnalysisCount(0);
-         if (typeof window !== 'undefined') {
-            document.cookie = `idToken=;path=/;max-age=-1`;
-        }
     }
     setLoading(false);
   }, []);
@@ -120,25 +112,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-// Add this middleware interceptor for server actions
-if (typeof window !== 'undefined') {
-    const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
-        let [url, config] = args;
-
-        if (typeof url === 'string' && url.startsWith('/')) {
-             const idToken = await auth.currentUser?.getIdToken();
-            if (idToken) {
-                 config = {
-                    ...config,
-                    headers: {
-                        ...config?.headers,
-                        Authorization: `Bearer ${idToken}`,
-                    },
-                };
-            }
-        }
-        return originalFetch(url, config);
-    };
-}

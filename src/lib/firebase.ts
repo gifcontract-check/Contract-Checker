@@ -21,17 +21,18 @@ function initializeFirebase() {
         !firebaseConfig.authDomain ||
         !firebaseConfig.projectId
     ) {
+        console.error("Firebase configuration is missing or invalid. Please check your .env file.");
+        // We throw an error to stop execution if the config is missing.
         throw new Error("Firebase configuration is missing or invalid. Please check your .env file.");
     }
     
+    // Initialize Firebase
     if (getApps().length) {
         return getApp();
     }
     return initializeApp(firebaseConfig);
 }
 
-
-// Initialize Firebase
 const app = initializeFirebase();
 const auth = getAuth(app);
 
